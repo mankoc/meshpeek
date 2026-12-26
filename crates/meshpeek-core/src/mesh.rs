@@ -44,24 +44,39 @@ impl Mesh {
     /// Formats like STL repeat every shared vertex for each triangle (about 6x on a closed mesh); merging
     /// them cuts vertex memory and GPU vertex work by that factor. Matches positions bit-for-bit.
     pub fn from_corners(corners: &[[f32; 3]]) -> Self {
+        Self::from_colored_corners(corners, None)
+    }
+
+    /// Like [`Self::from_corners`], with one colour per triangle: corners are merged only where the colours match too,
+    /// so colour borders stay sharp.
+    pub fn from_colored_corners(corners: &[[f32; 3]], face_colors: Option<&[[u8; 3]]>) -> Self {
         assert!(corners.len().is_multiple_of(3), "corner count must be a multiple of 3");
-        let key = |c: &[f32; 3]| ((c[0].to_bits() as u64) << 32 | c[1].to_bits() as u64, c[2].to_bits());
+        let color = |i: usize| face_colors.map_or([0; 3], |c| c[i / 3]);
+        let key = |i: usize| {
+            let (c, [r, g, b]) = (corners[i], color(i));
+            (
+                (c[0].to_bits() as u64) << 32 | c[1].to_bits() as u64,
+                (c[2].to_bits() as u64) << 24 | u64::from_be_bytes([0, 0, 0, 0, 0, r, g, b]),
+            )
+        };
         let mut order: Vec<u32> = (0..corners.len() as u32).collect();
-        order.par_sort_unstable_by_key(|&i| key(&corners[i as usize]));
+        order.par_sort_unstable_by_key(|&i| key(i as usize));
 
         let mut vertices = Vec::new();
+        let mut colors = Vec::new();
         let mut remap = vec![0u32; corners.len()];
         let mut previous = None;
         for &i in &order {
-            let k = key(&corners[i as usize]);
+            let k = key(i as usize);
             if previous != Some(k) {
                 vertices.push(corners[i as usize]);
+                colors.push(color(i as usize));
                 previous = Some(k);
             }
             remap[i as usize] = (vertices.len() - 1) as u32;
         }
         let faces = remap.as_chunks::<3>().0.iter().map(|t| [t[0], t[1], t[2]]).collect();
-        Self::new(vertices, faces)
+        Self { vertices, faces, colors: face_colors.map(|_| colors) }
     }
 
     /// Concatenate meshes, offsetting each one's indices. Colours are kept only if every mesh has them.

@@ -88,6 +88,13 @@ fn turn_by_drag(camera: &Camera, axis: DVec3, dx: f64, dy: f64) -> Option<f64> {
     (length >= FACING).then(|| (dx * y + dy * x) / length)
 }
 
+/// Whether the pointer `p` is on a gizmo axis drawn from `centre` to `end`: on its end knob or close to its line.
+fn on_axis(centre: egui::Pos2, end: egui::Pos2, p: egui::Pos2) -> bool {
+    let line = end - centre;
+    let t = ((p - centre).dot(line) / line.length_sq().max(1e-6)).clamp(0.0, 1.0);
+    end.distance(p) < 11.0 || (t > 0.2 && (centre + line * t).distance(p) < 6.0) // not the crowded middle
+}
+
 impl Viewport {
     /// A view with the best MSAA the adapter supports and the default camera.
     pub fn new(render_state: &RenderState) -> Self {
@@ -310,7 +317,8 @@ impl Viewport {
 
         let pointer = response.hover_pos();
         let hovered = pointer.and_then(|p| {
-            ends.iter().rev().find(|e| e.0.distance(p) < 11.0).map(|e| (e.4, e.6, e.2)) // nearest-to-viewer end wins
+            // the end itself or the line to it; nearest-to-viewer wins
+            ends.iter().rev().find(|e| on_axis(centre, e.0, p)).map(|e| (e.4, e.6, e.2))
         });
         let painter = ui.painter_at(area);
         painter.circle_filled(
@@ -462,6 +470,15 @@ mod tests {
             let moved = (after.0 - before.0) * dx - (after.1 - before.1) * dy;
             assert!(moved > 0.0, "{view:?} {axis}: {before:?} {after:?}");
         }
+    }
+
+    #[test]
+    fn the_whole_axis_line_is_clickable() {
+        let (c, end) = (egui::pos2(0.0, 0.0), egui::pos2(36.0, 0.0));
+        assert!(on_axis(c, end, egui::pos2(36.0, 5.0))); // knob
+        assert!(on_axis(c, end, egui::pos2(20.0, 3.0))); // shaft
+        assert!(!on_axis(c, end, egui::pos2(20.0, 10.0))); // beside it
+        assert!(!on_axis(c, end, egui::pos2(2.0, 0.0))); // the middle, where all axes meet
     }
 
     #[test]

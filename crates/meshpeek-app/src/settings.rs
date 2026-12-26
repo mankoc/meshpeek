@@ -74,6 +74,8 @@ pub struct Settings {
     pub show_plate: bool,
     /// Draw the printer's build volume (the box above the plate) of `.lys` files.
     pub show_volume: bool,
+    /// Show the colours that files bring (OBJ, PLY, 3MF, STL); off: the model colour.
+    pub show_colors: bool,
     /// Toolbar buttons show a text label under their icon.
     pub toolbar_text: bool,
     /// Load the previous and next file of the folder in the background, for the arrow keys.
@@ -100,6 +102,7 @@ impl Default for Settings {
             background_color: [0x30, 0x33, 0x38],
             show_plate: true,
             show_volume: true,
+            show_colors: true,
             toolbar_text: true,
             preload_neighbours: true,
             mouse_orbit: "Turntable".into(),

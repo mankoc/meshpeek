@@ -153,6 +153,8 @@ pub struct Renderer {
     palette: Palette,
     target: Option<Target>,
     wireframe: bool,
+    /// Draw the colours that files bring (vertex or face colours); off: the model colour.
+    show_colors: bool,
     /// Something changed since the last render (the camera is compared separately by the caller).
     dirty: bool,
 }
@@ -206,6 +208,7 @@ impl Renderer {
             palette: Palette::DARK,
             target: None,
             wireframe: false,
+            show_colors: true,
             dirty: true,
         }
     }
@@ -243,6 +246,12 @@ impl Renderer {
     pub fn set_wireframe(&mut self, on: bool) {
         self.wireframe = on && self.supports_wireframe();
         self.dirty = true;
+    }
+
+    /// Draw the colours that files bring, or the model colour instead.
+    pub fn set_show_colors(&mut self, show: bool) {
+        self.dirty |= self.show_colors != show;
+        self.show_colors = show;
     }
 
     /// Add a mesh with its object-to-world `model` matrix and style. One GPU mesh can back several objects.
@@ -465,7 +474,7 @@ impl Renderer {
 
             let wire = self.pipelines.wire.as_ref().filter(|_| self.wireframe);
             for (_, object) in self.objects.iter().filter(|(_, o)| o.visible) {
-                let colored = object.mesh.has_colors;
+                let colored = object.mesh.has_colors && self.show_colors;
                 if object.wire && object.mesh.has_edges {
                     let (plain, with_colors) = &self.pipelines.edges;
                     pass.set_pipeline(if colored { with_colors } else { plain });
@@ -473,7 +482,7 @@ impl Renderer {
                     for chunk in &object.mesh.chunks {
                         let Some(edges) = &chunk.edges else { continue };
                         pass.set_vertex_buffer(0, chunk.vertices.slice(..));
-                        if let Some(colors) = &chunk.colors {
+                        if let Some(colors) = chunk.colors.as_ref().filter(|_| colored) {
                             pass.set_vertex_buffer(1, colors.slice(..));
                         }
                         pass.set_index_buffer(edges.slice(..), wgpu::IndexFormat::Uint32);
@@ -491,7 +500,7 @@ impl Renderer {
                 pass.set_bind_group(1, &object.bind_group, &[]);
                 for chunk in &object.mesh.chunks {
                     pass.set_vertex_buffer(0, chunk.vertices.slice(..));
-                    if let Some(colors) = &chunk.colors {
+                    if let Some(colors) = chunk.colors.as_ref().filter(|_| colored) {
                         pass.set_vertex_buffer(1, colors.slice(..));
                     }
                     pass.set_index_buffer(chunk.indices.slice(..), wgpu::IndexFormat::Uint32);

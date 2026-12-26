@@ -1,5 +1,6 @@
 //! Wavefront OBJ reader: geometry only (`v` and `f`), parsed in parallel over line chunks.
 //!
+//! ZBrush polypaint (`#MRGB` comment lines, colour per vertex in file order) is read as vertex colours.
 //! Everything else (materials, normals, texture coordinates, lines, groups) is ignored, so files that trip
 //! stricter readers, e.g. Blender's `usemtl` with an empty name, still load.
 
@@ -28,6 +29,8 @@ struct Chunk {
     /// Vertex colours as written (scaled to 0–255 once the whole file is known).
     colors: Vec<[f32; 3]>,
     all_colored: bool,
+    /// ZBrush polypaint from `#MRGB` lines.
+    mrgb: Vec<[u8; 3]>,
     /// Corner indices as written in the file (1-based, or negative = relative to the vertices so far).
     corners: Vec<i64>,
     /// Per face: (corner count, vertices seen earlier in this chunk) for resolving negative indices.
@@ -70,6 +73,9 @@ pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
         // a value above 1 anywhere: the file uses 0..255
         let scale = if colors().flatten().any(|&v| v > 1.0) { 1.0 } else { 255.0 };
         mesh.colors = Some(colors().map(|c| c.map(|v| (v * scale).round().clamp(0.0, 255.0) as u8)).collect());
+    } else if chunks.iter().map(|c| c.mrgb.len()).sum::<usize>() >= total as usize {
+        // the last #MRGB line is padded up to 64 entries
+        mesh.colors = Some(chunks.iter().flat_map(|c| c.mrgb.iter().copied()).take(total as usize).collect());
     }
     mesh.faces = faces;
     Ok(mesh)
@@ -79,6 +85,16 @@ pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
 fn parse_chunk(text: &[u8]) -> std::result::Result<Chunk, String> {
     let mut chunk = Chunk { all_colored: true, ..Chunk::default() };
     for line in text.split(|&b| b == b'\n') {
+        if let Some(hex) = line.strip_prefix(b"#MRGB ") {
+            // MMRRGGBB per vertex: mask, then the colour
+            for entry in hex.trim_ascii_end().as_chunks::<8>().0 {
+                let byte =
+                    |i: usize| std::str::from_utf8(&entry[i..i + 2]).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
+                let color = [byte(2), byte(4), byte(6)];
+                chunk.mrgb.push(color.map(|c| c.unwrap_or(255)));
+            }
+            continue;
+        }
         if line.len() < 2 || !(line[1] == b' ' || line[1] == b'\t') {
             continue;
         }
@@ -180,6 +196,13 @@ mod tests {
     fn vertex_colors_from_0_to_255() {
         let mesh = parse(b"v 0 0 0 255 0 0\nv 1 0 0 0 128 0\nv 0 1 0 1 1 1\nf 1 2 3\n").unwrap();
         assert_eq!(mesh.colors.unwrap(), [[255, 0, 0], [0, 128, 0], [1, 1, 1]]);
+    }
+
+    #[test]
+    fn zbrush_polypaint() {
+        let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\n#MRGB ffff0000ff00ff00ff0000ffffffffff\nf 1 2 3\n";
+        let mesh = parse(text.as_bytes()).unwrap();
+        assert_eq!(mesh.colors.unwrap(), [[255, 0, 0], [0, 255, 0], [0, 0, 255]]);
     }
 
     #[test]

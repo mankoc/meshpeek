@@ -2,6 +2,17 @@
 
 All notable changes to MeshPeek, newest first.
 
+## 0.5.16 — 2026-12-26
+
+### Added
+- **Colours in STL files**: per-triangle colours in binary STLs (VisCAM / SolidView and Materialise Magics), with sharp
+  borders between colours.
+- **View → File colours** shows or hides the colours files bring (STL, OBJ, PLY, 3MF), to see the bare model colour.
+- **ZBrush polypaint in OBJ files**: the colours ZBrush writes as `#MRGB` lines are shown, as for vertex colours.
+
+### Fixed
+- The rotation lock reacts to a click anywhere along a gizmo axis, not only on its end.
+
 ## 0.5.15 — 2026-11-28
 
 ### Added

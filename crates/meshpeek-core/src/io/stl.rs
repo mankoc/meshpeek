@@ -18,11 +18,30 @@ pub fn load(path: &Path) -> Result<Mesh> {
 
 /// Parse file contents already in memory; `path` only names the file in error messages.
 pub fn load_bytes(data: &[u8], path: &Path) -> Result<Mesh> {
-    let corners = if is_binary(data) { binary_corners(data) } else { ascii_corners(data, path)? };
+    let (corners, colors) = if is_binary(data) { binary_corners(data) } else { (ascii_corners(data, path)?, None) };
     if corners.is_empty() {
         return Err(LoadError::format(format!("{}: no triangles found", path.display())));
     }
-    Ok(Mesh::from_corners(&corners))
+    Ok(Mesh::from_colored_corners(&corners, colors.as_deref()))
+}
+
+/// Grey for triangles of a coloured STL that have no colour of their own.
+const NO_COLOR: [u8; 3] = [0xc3, 0xcc, 0xd9];
+
+/// The colour of one triangle from its attribute bytes: 5 bits per channel. VisCAM / SolidView: blue in the low bits,
+/// bit 15 set = has a colour. Materialise Magics (`magics` = the header's `COLOR=` colour): red in the low bits,
+/// bit 15 set = use the header colour.
+fn face_color(attribute: u16, magics: Option<[u8; 3]>) -> Option<[u8; 3]> {
+    let channel = |shift: u16| {
+        let v = (attribute >> shift & 31) as u8;
+        v << 3 | v >> 2
+    };
+    let has_own = (attribute & 0x8000 != 0) != magics.is_some();
+    match magics {
+        _ if !has_own => magics,
+        Some(_) => Some([channel(0), channel(5), channel(10)]),
+        None => Some([channel(10), channel(5), channel(0)]),
+    }
 }
 
 /// The 80-byte header comment of a binary STL (or the name after `solid` in an ASCII one), if it says anything.
@@ -57,20 +76,30 @@ fn count(data: &[u8]) -> usize {
     u32::from_le_bytes(data[80..84].try_into().unwrap()) as usize
 }
 
-/// The three corners of every triangle of a binary STL (normals and attributes are ignored). A count that
-/// does not fit the size is trusted only when it is smaller (bytes after the triangles); otherwise every
-/// whole record is read.
-fn binary_corners(data: &[u8]) -> Vec<[f32; 3]> {
+/// The three corners of every triangle of a binary STL, and a colour per triangle if the file has colours (see
+/// [`face_color`]). A count that does not fit the size is trusted only when it is smaller (bytes after the
+/// triangles); otherwise every whole record is read.
+fn binary_corners(data: &[u8]) -> (Vec<[f32; 3]>, Option<Vec<[u8; 3]>>) {
     let f = |b: &[u8], i: usize| f32::from_le_bytes(b[i..i + 4].try_into().unwrap());
     let whole = (data.len() - HEADER) / RECORD;
     let records = match count(data) {
         n if n > 0 && n <= whole => n,
         _ => whole,
     };
-    data[HEADER..HEADER + records * RECORD]
+    let records = &data[HEADER..HEADER + records * RECORD];
+    let corners = records
         .par_chunks_exact(RECORD)
         .flat_map_iter(|r| (0..3).map(move |c| [f(r, 12 + c * 12), f(r, 16 + c * 12), f(r, 20 + c * 12)]))
-        .collect()
+        .collect();
+    // Magics: "COLOR=" and RGBA bytes in the header
+    let header = &data[..80];
+    let magics = header.windows(10).find(|w| w.starts_with(b"COLOR=")).map(|w| [w[6], w[7], w[8]]);
+    let attribute = |r: &[u8]| u16::from_le_bytes([r[48], r[49]]);
+    let colored = magics.is_some() || records.par_chunks_exact(RECORD).any(|r| attribute(r) & 0x8000 != 0);
+    let colors = colored.then(|| {
+        records.par_chunks_exact(RECORD).map(|r| face_color(attribute(r), magics).unwrap_or(NO_COLOR)).collect()
+    });
+    (corners, colors)
 }
 
 /// The corners of every `vertex` line of an ASCII STL. Read as bytes, not text: names and comments are often
@@ -125,6 +154,27 @@ pub(crate) mod tests {
         let mesh = load(&path).unwrap();
         assert_eq!(mesh.n_faces(), 2);
         assert_eq!(mesh.faces[1].map(|i| mesh.vertices[i as usize]), shifted);
+        assert_eq!(mesh.colors, None);
+    }
+
+    #[test]
+    fn face_colours() {
+        // VisCAM: bit 15 = has a colour, blue in the low bits
+        assert_eq!(face_color(0x8000 | 31 << 10, None), Some([255, 0, 0]));
+        assert_eq!(face_color(31 << 10, None), None);
+        // Magics: red in the low bits, bit 15 = the header colour
+        assert_eq!(face_color(31, Some([1, 2, 3])), Some([255, 0, 0]));
+        assert_eq!(face_color(0x8000 | 31, Some([1, 2, 3])), Some([1, 2, 3]));
+    }
+
+    #[test]
+    fn colour_borders_stay_sharp() {
+        let quad = [[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 0., 0.], [1., 1., 0.], [0., 1., 0.]];
+        let plain = Mesh::from_colored_corners(&quad, Some(&[[9; 3], [9; 3]]));
+        assert_eq!(plain.vertices.len(), 4);
+        let two = Mesh::from_colored_corners(&quad, Some(&[[255, 0, 0], [0, 0, 255]]));
+        assert_eq!(two.vertices.len(), 6);
+        assert_eq!(two.faces[1].map(|i| two.colors.as_ref().unwrap()[i as usize]), [[0, 0, 255]; 3]);
     }
 
     #[test]
