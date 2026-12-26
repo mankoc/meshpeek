@@ -93,6 +93,17 @@ def colours():
     save(img, "colours")
 
 
+def file_colours():
+    """A cube whose sides have different colours: the colours saved in the file."""
+    img, d = canvas()
+    top = [(192, 40), (340, 115), (192, 190), (44, 115)]
+    left = [(44, 115), (192, 190), (192, 350), (44, 275)]
+    right = [(192, 190), (340, 115), (340, 275), (192, 350)]
+    for face, c in ((top, (250, 200, 50)), (left, (230, 70, 70)), (right, (70, 130, 230))):
+        d.polygon(face, fill=c + (255,), outline=(40, 44, 54, 255), width=12)
+    save(img, "file_colours")
+
+
 def arrange():
     """Four tiles side by side: objects spread out so they do not overlap."""
     img, d = canvas()
@@ -102,6 +113,6 @@ def arrange():
 
 
 if __name__ == "__main__":
-    for make in (open_file, open_folder, clear, objects, eye, colours, arrange):
+    for make in (open_file, open_folder, clear, objects, eye, colours, file_colours, arrange):
         make()
     print("wrote", OUT)

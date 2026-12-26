@@ -1,4 +1,4 @@
-//! PLY reader (ASCII and binary, little/big endian): vertex positions, optional vertex colours, faces.
+//! PLY reader (ASCII and binary, little/big endian): vertex positions, faces, and vertex or face colours.
 
 use std::path::Path;
 
@@ -145,7 +145,8 @@ impl Reader<'_> {
 }
 
 /// Parse a PLY file: `x y z` (and `red green blue` when present) of the `vertex` element and the
-/// `vertex_indices` list of `face` (polygons are fan-triangulated). Other elements are read past.
+/// `vertex_indices` list of `face` (polygons are fan-triangulated), with `red green blue` when present. Face colours
+/// win over vertex colours. Other elements are read past.
 pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
     let end = memchr::memmem::find(data, b"end_header").ok_or("missing end_header")?;
     let body_start = memchr::memchr(b'\n', &data[end..]).map(|i| end + i + 1).ok_or("missing end_header line")?;
@@ -155,6 +156,7 @@ pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
 
     let mut mesh = Mesh::default();
     let mut colors = Vec::new();
+    let mut face_colors = Vec::new();
     let mut polygon = Vec::new();
     for element in &elements {
         let column = |name: &str| element.properties.iter().position(|p| p.name == name);
@@ -190,6 +192,10 @@ pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
                 }
             } else if element.name == "face" {
                 fan(&polygon, &mut mesh.faces);
+                if let [Some(r), Some(g), Some(b)] = rgb {
+                    let color = [r, g, b].map(|c| element.properties[c].scalar.channel(row[c]));
+                    face_colors.resize(mesh.faces.len(), color); // one per triangle of the polygon
+                }
             }
         }
     }
@@ -198,6 +204,11 @@ pub fn parse(data: &[u8]) -> std::result::Result<Mesh, String> {
     }
     if mesh.faces.iter().flatten().any(|&i| i as usize >= mesh.vertices.len()) {
         return Err("face refers to a vertex that does not exist".into());
+    }
+    if face_colors.len() == mesh.faces.len() {
+        // a vertex shared by faces of different colours is split, so colour borders stay sharp
+        let corners: Vec<[f32; 3]> = mesh.faces.iter().flatten().map(|&i| mesh.vertices[i as usize]).collect();
+        return Ok(Mesh::from_colored_corners(&corners, Some(&face_colors)));
     }
     if colors.len() == mesh.vertices.len() {
         mesh.colors = Some(colors);
@@ -313,6 +324,21 @@ mod tests {
         let mesh = parse(text.as_bytes()).unwrap();
         assert_eq!(mesh.faces, vec![[0, 1, 2]]);
         assert_eq!(mesh.colors.unwrap(), vec![[255, 0, 0], [0, 255, 0], [0, 0, 255]]);
+    }
+
+    #[test]
+    fn face_colours() {
+        let text = "ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\n\
+                    element face 2\nproperty list uchar int vertex_indices\n\
+                    property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n\
+                    0 0 0\n1 0 0\n1 1 0\n0 1 0\n3 0 1 2 255 0 0\n3 0 2 3 0 0 255\n";
+        let mesh = parse(text.as_bytes()).unwrap();
+        assert_eq!(mesh.vertices.len(), 6); // the shared edge is split
+        let colors = mesh.colors.as_ref().unwrap();
+        assert_eq!(
+            mesh.faces.iter().map(|f| f.map(|i| colors[i as usize])).collect::<Vec<_>>(),
+            [[[255, 0, 0]; 3], [[0, 0, 255]; 3]]
+        );
     }
 
     #[test]

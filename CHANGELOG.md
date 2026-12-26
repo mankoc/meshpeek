@@ -2,6 +2,13 @@
 
 All notable changes to MeshPeek, newest first.
 
+## 0.5.17 — 2026-12-26
+
+### Added
+- **Face colours in PLY files**: colours on the faces (as MeshLab and some CAD tools write them), with sharp borders.
+- **X / Y / Z keys** lock the rotation to that axis, like a click on the gizmo; the same key again frees it.
+- **File colours button** in the button bar, next to *Colour objects*: the same switch as *View → File colours*.
+
 ## 0.5.16 — 2026-12-26
 
 ### Added

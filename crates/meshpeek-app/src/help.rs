@@ -27,6 +27,7 @@ pub const CONTROLS: &[(&str, &[(&str, &str)])] = &[
             ("1 / 2", "Front / back view"),
             ("3 / 4", "Left / right view"),
             ("5 / 6", "Top / bottom view"),
+            ("X / Y / Z", "Rotate only about that axis; the same key again to rotate freely"),
             ("W", "Wireframe on / off"),
             ("H", "Hide all objects / show them again"),
             ("A", "Arrange: spread the models out on the plate so they do not overlap"),

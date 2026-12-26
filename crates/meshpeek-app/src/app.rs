@@ -75,6 +75,7 @@ struct ToolIcons {
     objects: egui::TextureHandle,
     eye: egui::TextureHandle,
     colours: egui::TextureHandle,
+    file_colours: egui::TextureHandle,
     arrange: egui::TextureHandle,
     /// The application icon, shown large in the About window.
     app: egui::TextureHandle,
@@ -96,6 +97,7 @@ impl ToolIcons {
             objects: texture("objects", include_bytes!("../assets/toolbar/objects.png")),
             eye: texture("eye", include_bytes!("../assets/toolbar/eye.png")),
             colours: texture("colours", include_bytes!("../assets/toolbar/colours.png")),
+            file_colours: texture("file_colours", include_bytes!("../assets/toolbar/file_colours.png")),
             arrange: texture("arrange", include_bytes!("../assets/toolbar/arrange.png")),
             app: texture("app", include_bytes!("../assets/icon.png")),
         }
@@ -639,6 +641,12 @@ impl MeshPeekApp {
         if pressed(Key::W) {
             self.set_wireframe(!self.wireframe);
         }
+        // like a click on the gizmo's axis: lock the rotation to it, again to free it
+        for (key, axis) in [(Key::X, glam::DVec3::X), (Key::Y, glam::DVec3::Y), (Key::Z, glam::DVec3::Z)] {
+            if pressed(key) {
+                self.viewport.lock = (self.viewport.lock != Some(axis)).then_some(axis);
+            }
+        }
         for (view, _, key) in View::ALL {
             if pressed(key) {
                 self.viewport.show_view(view);
@@ -846,11 +854,12 @@ impl MeshPeekApp {
         let icons = &self.tool_icons;
         let (open, folder, clear, objects, eye, colours, arrange) =
             (&icons.open, &icons.folder, &icons.clear, &icons.objects, &icons.eye, &icons.colours, &icons.arrange);
-        let (show_objects, color_models) = (self.show_objects, self.color_models);
+        let (show_objects, color_models, show_colors) =
+            (self.show_objects, self.color_models, self.settings.show_colors);
         let button = |ui: &mut egui::Ui, icon: &egui::TextureHandle, label: &str, on: bool, hint: &str| {
             tool_button(ui, icon, label, text, on).on_hover_text(hint).clicked()
         };
-        let mut clicked = [false; 7];
+        let mut clicked = [false; 8];
         ui.horizontal(|ui| {
             clicked[0] = button(ui, open, "Open", false, "Open files (Ctrl+O)");
             clicked[1] = button(ui, folder, "Folder", false, "Browse a folder in the Files tab");
@@ -860,6 +869,8 @@ impl MeshPeekApp {
             clicked[4] = button(ui, eye, "Hide all", false, "Hide or show all objects (H)");
             let hint = "Give every model its own colour, also its name in the objects panel";
             clicked[5] = button(ui, colours, "Colour objects", color_models, hint);
+            let hint = "Show the colours saved in the files (STL, OBJ, PLY, 3MF), or the model colour";
+            clicked[7] = button(ui, &icons.file_colours, "File colours", show_colors, hint);
             clicked[6] = button(ui, arrange, "Arrange", false, "Spread the models out so they do not overlap (A)");
         });
         if clicked[0] {
@@ -882,6 +893,10 @@ impl MeshPeekApp {
         }
         if clicked[6] {
             self.arrange();
+        }
+        if clicked[7] {
+            self.settings.show_colors = !self.settings.show_colors;
+            self.settings.save();
         }
     }
 
