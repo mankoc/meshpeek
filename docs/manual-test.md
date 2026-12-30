@@ -11,6 +11,7 @@ Sample files are in `samples/` (Git LFS).
       *Clear list* empties it.
 - [ ] A damaged or unsupported file shows "Could not open …" in the status bar and nothing else breaks.
 - [ ] A `.lys` with Lychee Library (`.lyd`) models lists them as ⚠ skipped.
+- [ ] A DragonFruit `.voxl` shows its models with their supports; one with several plates shows all of them.
 
 ## Viewing
 - [ ] Left drag orbits, middle or Shift+left drag pans, wheel and right drag zoom.

@@ -91,7 +91,9 @@ mod tests {
 
     #[test]
     fn broken_files_give_nothing() {
-        for name in ["a.stl", "a.obj", "a.ply", "a.3mf", "a.lys", "a.chitubox", "a.ctp", "a.ctb", "a.ags", "a.txt"] {
+        for name in
+            ["a.stl", "a.obj", "a.ply", "a.3mf", "a.lys", "a.chitubox", "a.ctp", "a.ctb", "a.ags", "a.voxl", "a.txt"]
+        {
             assert!(thumbnail(Path::new(name), b"not a model at all".to_vec(), 64).is_none(), "{name}");
             assert!(thumbnail(Path::new(name), Vec::new(), 64).is_none(), "{name}");
         }

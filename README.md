@@ -1,6 +1,6 @@
 # MeshPeek
 
-Fast viewer for STL, OBJ, PLY, 3MF, Lychee `.lys`, CHITUBOX `.chitubox`, `.ctp` and `.ctb`, and RuneBrace `.ags` files, written in Rust. Renders on the GPU, or on the CPU
+Fast viewer for STL, OBJ, PLY, 3MF, Lychee `.lys`, CHITUBOX `.chitubox`, `.ctp` and `.ctb`, RuneBrace `.ags` and DragonFruit `.voxl` files, written in Rust. Renders on the GPU, or on the CPU
 when there is no usable GPU.
 
 ## Supported files
@@ -14,6 +14,7 @@ when there is no usable GPU.
 | CHITUBOX `.ctp` | The same for CHITUBOX's newer project files; the supports' shapes are built from their parts |
 | CHITUBOX `.ctb` print files | The solid the sliced layers print, rebuilt from the layer images, on the printer's plate (also the encrypted files of newer CHITUBOX versions) |
 | RuneBrace `.ags` projects | The model where it stands, with its supports, and the raft and bracing rebuilt from its settings (hollowing is not shown) |
+| DragonFruit `.voxl` scenes | Every model where it stands, with its supports and all the build plates (rafts are not in the file) |
 
 Models can also be opened from inside ZIP, 7z and RAR archives.
 
@@ -114,7 +115,7 @@ Windows and Ubuntu machines and attaches them to the run. Tick *publish* to also
 
 | Path | Purpose |
 |---|---|
-| `crates/meshpeek-core` | Shared with StlArchivist, which depends on this crate and `meshpeek-render` by git tag. File formats (STL, OBJ, PLY, 3MF, `.lys`, `.chitubox`, `.ctp` and `.ags` incl. supports, `.ctb`), meshes and scenes. No GPU/UI code. |
+| `crates/meshpeek-core` | Shared with StlArchivist, which depends on this crate and `meshpeek-render` by git tag. File formats (STL, OBJ, PLY, 3MF, `.lys`, `.chitubox`, `.ctp`, `.ags` and `.voxl` incl. supports, `.ctb`), meshes and scenes. No GPU/UI code. |
 | `crates/meshpeek-render` | wgpu renderer: GPU meshes, camera, shading, plate, axes. No UI code. |
 | `crates/meshpeek-app` | The `meshpeek` desktop app (eframe/egui), icon, installer definitions. |
 | `crates/meshpeek-thumbs` | Explorer thumbnails: CPU rasterizer, COM provider (`meshpeek_thumbs.dll`), registration. |
@@ -127,6 +128,7 @@ Windows and Ubuntu machines and attaches them to the run. Tick *publish* to also
 | `docs/formats/CTP_NOTES.md` | The CHITUBOX `.ctp` project layout (reverse-engineered) and how MeshPeek builds its supports. |
 | `docs/formats/CTB_NOTES.md` | The CHITUBOX `.ctb` print file format and how MeshPeek rebuilds the solid from its layers. |
 | `docs/formats/AGS_NOTES.md` | The RuneBrace `.ags` project format. |
+| `docs/formats/VOXL_NOTES.md` | The DragonFruit `.voxl` scene format. |
 | `docs/formats/3MF_NOTES.md` | What MeshPeek reads from 3MF files, including the slicers' part, colour, painting and plate data. |
 
 The original Python implementation is kept on the `python` branch.

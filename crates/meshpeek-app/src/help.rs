@@ -69,7 +69,8 @@ pub const GUIDE: &[(&str, &[&str])] = &[
         "Opening files",
         &[
             "MeshPeek opens STL (binary and ASCII), OBJ, PLY, 3MF, Lychee Slicer .lys, CHITUBOX .chitubox projects \
-             (.chitubox and .ctp), CHITUBOX .ctb print files and RuneBrace .ags projects. \
+             (.chitubox and .ctp), CHITUBOX .ctb print files, RuneBrace .ags projects and DragonFruit .voxl \
+             scenes. \
              Use File > Open (Ctrl+O), File > Open Recent, drag files onto the window, or pass them on the \
              command line.",
             "Several files can be open at once; they keep their own coordinates, so parts exported from one \
@@ -155,6 +156,15 @@ pub const GUIDE: &[(&str, &[&str])] = &[
              big prints), so the finest details are softened.",
             "The (i) icon shows the printer, the CHITUBOX version, the layers, exposures, print time, the screen \
              resolution and the cell size used. The encrypted print files of newer CHITUBOX versions open too.",
+        ],
+    ),
+    (
+        "DragonFruit .voxl files",
+        &[
+            "Every model is shown where it stands, with its supports and all the build plates of the scene. The \
+             supports are built from the data in the file, with as many facets as Preferences > Appearance > \
+             Support detail asks for. The (i) icon shows the printer and the number of contact points.",
+            "Rafts are not shown: DragonFruit keeps their settings in the program, not in the file.",
         ],
     ),
     (

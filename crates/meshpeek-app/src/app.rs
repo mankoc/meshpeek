@@ -212,7 +212,7 @@ impl MeshPeekApp {
             preload_results: channel(),
             preloaded_for: None,
             preferences_section: preferences::Section::default(),
-            status: "Open or drop STL, OBJ, PLY, 3MF, LYS, CHITUBOX, CTP, CTB or AGS files".into(),
+            status: "Open or drop STL, OBJ, PLY, 3MF, LYS, CHITUBOX, CTP, CTB, AGS or VOXL files".into(),
             wireframe: false,
             show_objects: true,
             show_toolbar: true,

@@ -10,6 +10,7 @@ pub mod ply;
 pub mod preview;
 pub mod stl;
 pub mod threemf;
+pub mod voxl;
 
 use std::fs::File;
 use std::io::Read;
@@ -23,7 +24,7 @@ use crate::mesh::Mesh;
 use crate::scene::{Scene, SceneObject};
 
 /// Lower-case extensions (without the dot) that [`load`] understands.
-pub const SUPPORTED_EXTENSIONS: &[&str] = &["stl", "obj", "ply", "3mf", "lys", "chitubox", "ctp", "ctb", "ags"];
+pub const SUPPORTED_EXTENSIONS: &[&str] = &["stl", "obj", "ply", "3mf", "lys", "chitubox", "ctp", "ctb", "ags", "voxl"];
 
 /// Rotation of +90 degrees about X: a Y-up model (x, y, z) becomes Z-up (x, -z, y).
 pub const Y_UP_TO_Z_UP: DMat4 = DMat4::from_cols(
@@ -117,6 +118,8 @@ pub fn load_data(name: &Path, data: Data, options: &LoadOptions) -> Result<Scene
         ctb::load_bytes(&data, name)?
     } else if ext == "ags" {
         ags::load_bytes(&data, name, options.support_sides, options.external_files)?
+    } else if ext == "voxl" {
+        voxl::load_bytes(&data, name, options.support_sides)?
     } else {
         let mut object = SceneObject::new(stem(name), parse_mesh(name, &data)?, name);
         if ext == "obj" && options.obj_y_up {
@@ -135,6 +138,7 @@ pub fn load_data(name: &Path, data: Data, options: &LoadOptions) -> Result<Scene
         "ctp" => "CHITUBOX project (.ctp)".to_string(),
         "ctb" => "CHITUBOX print file (.ctb)".to_string(),
         "ags" => "RuneBrace project (.ags)".to_string(),
+        "voxl" => "DragonFruit scene (.voxl)".to_string(),
         other => format!("{} file", other.to_uppercase()),
     };
     let size = format_size(size);

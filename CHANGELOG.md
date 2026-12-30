@@ -2,6 +2,12 @@
 
 All notable changes to MeshPeek, newest first.
 
+## 0.5.18 — 2026-12-30
+
+### Added
+- **DragonFruit `.voxl` scenes**: every model where it stands, with its supports (curved ones too) and all the build
+  plates. Rafts are not shown: DragonFruit does not store them in the file.
+
 ## 0.5.17 — 2026-12-26
 
 ### Added

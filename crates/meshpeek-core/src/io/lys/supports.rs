@@ -153,7 +153,7 @@ fn cross_profile() -> Vec<glam::DVec2> {
 
 /// Closed prism along `p0 -> p1`: `profile` (counter-clockwise, star-shaped about its origin) scaled by `s0` at `p0`
 /// and `s1` at `p1`, with flat caps. Lychee's extruded `cross` and `cube` shapes.
-fn prism(p0: DVec3, p1: DVec3, profile: &[glam::DVec2], s0: f64, s1: f64) -> Mesh {
+pub(crate) fn prism(p0: DVec3, p1: DVec3, profile: &[glam::DVec2], s0: f64, s1: f64) -> Mesh {
     let axis = unit(p1 - p0, DVec3::NEG_Z);
     let helper = if axis.z.abs() < 0.9 { DVec3::Z } else { DVec3::X };
     let u = axis.cross(helper).normalize();
@@ -175,7 +175,7 @@ fn prism(p0: DVec3, p1: DVec3, profile: &[glam::DVec2], s0: f64, s1: f64) -> Mes
 }
 
 /// A regular polygon with `n` corners at `radius`, the first at `start`, counter-clockwise.
-fn polygon(n: usize, radius: f64, start: f64) -> Vec<glam::DVec2> {
+pub(crate) fn polygon(n: usize, radius: f64, start: f64) -> Vec<glam::DVec2> {
     (0..n)
         .map(|k| {
             let a = start + 2.0 * PI * k as f64 / n as f64;

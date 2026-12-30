@@ -1,4 +1,4 @@
-//! MeshPeek: fast viewer for STL, OBJ, PLY, 3MF, Lychee `.lys`, CHITUBOX `.chitubox`, `.ctp` and `.ctb`, and RuneBrace `.ags` files.
+//! MeshPeek: fast viewer for STL, OBJ, PLY, 3MF, Lychee `.lys`, CHITUBOX `.chitubox`, `.ctp` and `.ctb`, RuneBrace `.ags` and DragonFruit `.voxl` files.
 //!
 //!     meshpeek [--cpu] [files...]
 //!

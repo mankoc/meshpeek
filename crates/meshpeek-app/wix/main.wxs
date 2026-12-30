@@ -70,6 +70,7 @@
                 <RegistryValue Root='HKLM' Key='Software\Classes\SystemFileAssociations\.ctp\shellex\{e357fccd-a995-4576-b01f-234630154e96}' Type='string' Value='{8C5B6D0E-3F0A-4A3D-9B52-71D7A4C2E6F1}' />
                 <RegistryValue Root='HKLM' Key='Software\Classes\SystemFileAssociations\.ctb\shellex\{e357fccd-a995-4576-b01f-234630154e96}' Type='string' Value='{8C5B6D0E-3F0A-4A3D-9B52-71D7A4C2E6F1}' />
                 <RegistryValue Root='HKLM' Key='Software\Classes\SystemFileAssociations\.ags\shellex\{e357fccd-a995-4576-b01f-234630154e96}' Type='string' Value='{8C5B6D0E-3F0A-4A3D-9B52-71D7A4C2E6F1}' />
+                <RegistryValue Root='HKLM' Key='Software\Classes\SystemFileAssociations\.voxl\shellex\{e357fccd-a995-4576-b01f-234630154e96}' Type='string' Value='{8C5B6D0E-3F0A-4A3D-9B52-71D7A4C2E6F1}' />
                     </Component>
                     <Component Id='ReplaceThumbnails' Guid='B1C7E3D2-58F4-4D0A-A6B9-0E9D4C2F7318'>
                         <RegistryValue Root='HKLM' Key='Software\MeshPeek' Name='ReplaceThumbnails' Type='integer' Value='1' KeyPath='yes' />
@@ -81,7 +82,7 @@
                     <Shortcut
                         Id='MeshPeekShortcut'
                         Name='MeshPeek'
-                        Description='Fast viewer for STL, OBJ, PLY, 3MF, Lychee .lys, CHITUBOX .chitubox, .ctp and .ctb, and RuneBrace .ags files'
+                        Description='Fast viewer for STL, OBJ, PLY, 3MF, Lychee .lys, CHITUBOX .chitubox, .ctp and .ctb, RuneBrace .ags and DragonFruit .voxl files'
                         Target='[APPLICATIONFOLDER]meshpeek.exe'
                         WorkingDirectory='APPLICATIONFOLDER'
                         Icon='MeshPeekIcon' />
@@ -120,6 +121,7 @@
                     <RegistryValue Root='HKLM' Key='Software\Classes\.ctp\OpenWithProgids' Name='MeshPeek.Model' Type='string' Value='' />
                     <RegistryValue Root='HKLM' Key='Software\Classes\.ctb\OpenWithProgids' Name='MeshPeek.Model' Type='string' Value='' />
                     <RegistryValue Root='HKLM' Key='Software\Classes\.ags\OpenWithProgids' Name='MeshPeek.Model' Type='string' Value='' />
+                    <RegistryValue Root='HKLM' Key='Software\Classes\.voxl\OpenWithProgids' Name='MeshPeek.Model' Type='string' Value='' />
             </Component>
         </DirectoryRef>
 
@@ -136,7 +138,7 @@
         </Feature>
 
         <Feature Id='Thumbnails' Title='Explorer thumbnails' Level='1' AllowAdvertise='no' Display='expand'
-            Description='Pictures of STL, OBJ, PLY, 3MF, LYS, CHITUBOX, CTP, CTB and AGS files in Explorer, where no other program provides them.'>
+            Description='Pictures of STL, OBJ, PLY, 3MF, LYS, CHITUBOX, CTP, CTB, AGS and VOXL files in Explorer, where no other program provides them.'>
             <ComponentRef Id='ThumbnailProvider' />
             <Feature Id='ReplaceOthers' Title="Replace other programs' thumbnails" Level='1000' AllowAdvertise='no'
                 Description='Use them also where another program (CHITUBOX, F3D...) provides thumbnails now. Can be undone in the Preferences of MeshPeek; uninstalling gives them back.'>
